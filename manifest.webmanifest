@@ -1,12 +1,12 @@
 {
-  "name": "Tootline",
-  "short_name": "Tootline",
-  "description": "自動更新に強いMastodonクライアント",
+  "name": "Tootline PC",
+  "short_name": "Tootline PC",
+  "description": "自動更新に強いmycroblogクライアント(パソコン版)",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0E1318",
   "theme_color": "#0E1318",
   "icons": [

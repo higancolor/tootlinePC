@@ -1,6 +1,6 @@
 // Tootline service worker: アプリ本体(HTML/CSS/JS)だけをキャッシュする。
 // Mastodon のAPI(別ドメイン)には一切触れない。
-const CACHE = 'tootline-v4';
+const CACHE = 'tootlinepc-v1';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tootline</title>
+<title>Tootline PC</title>
 <meta name="theme-color" content="#F4F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E1318" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tootline">
+<meta name="apple-mobile-web-app-title" content="Tootline PC">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,8 +19,8 @@
 
 <!-- ログイン画面 -->
 <main id="login" class="login" hidden>
-  <h1 class="brand">Tootline</h1>
-  <p class="lead">ホーム・ローカル・通知を、自動で更新しつづけるMastodonクライアント。</p>
+  <h1 class="brand">Tootline PC</h1>
+  <p class="lead">ホーム・ローカル・通知を、自動で更新しつづける mycroblog クライアント(パソコン版)。</p>
   <form id="loginForm" autocomplete="off">
     <label for="host">インスタンスのドメイン</label>
     <input id="host" name="host" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="例: mstdn.jp" required>
@@ -36,11 +36,37 @@
 <!-- アプリ本体 -->
 <div id="app" hidden>
   <header class="bar">
-    <h1 id="title">ホーム</h1>
+    <h1 id="title">Tootline PC</h1>
     <span id="link" class="link" data-s="connecting"><i></i><span id="linkText">接続中</span></span>
     <button id="meBtn" class="me" aria-label="アカウント"><img id="meImg" alt=""></button>
   </header>
-  <div id="cols"></div>
+  <div id="deck">
+    <aside id="side">
+<section id="composer" class="composer" aria-label="投稿">
+  <div class="c-top">
+    <button id="cCancel" class="plain">クリア</button>
+    <span id="cCount" class="count"></span>
+    <button id="cSend" class="primary small" disabled>投稿する</button>
+  </div>
+  <div id="cReply" class="c-reply" hidden></div>
+  <input id="cCw" class="c-cw" type="text" placeholder="警告の文言(CW)" hidden>
+  <textarea id="cText" placeholder="いまどうしてる?" rows="6"></textarea>
+  <div id="cMedia" class="c-media"></div>
+  <div class="c-tools">
+    <label class="tool">画像・動画<input id="cFile" type="file" accept="image/*,video/*" multiple hidden></label>
+    <button id="cCwBtn" class="tool" type="button">CW</button>
+    <label class="tool sens" id="cSensWrap" hidden><input id="cSens" type="checkbox"> センシティブ</label>
+    <select id="cVis" aria-label="公開範囲">
+      <option value="public">公開</option>
+      <option value="unlisted">ひかえめ(未収載)</option>
+      <option value="private">フォロワー限定</option>
+      <option value="direct">メンションした人だけ</option>
+    </select>
+  </div>
+</section>
+    </aside>
+    <div id="cols"></div>
+  </div>
   <nav class="tabs" aria-label="タイムライン">
     <button class="tab" data-k="home" aria-current="true">ホーム<b class="badge" hidden></b></button>
     <button class="tab" data-k="local">ローカル<b class="badge" hidden></b></button>
@@ -72,28 +98,7 @@
 </div>
 
 <!-- 投稿画面 -->
-<section id="composer" class="composer" hidden aria-label="投稿">
-  <div class="c-top">
-    <button id="cCancel" class="plain">キャンセル</button>
-    <span id="cCount" class="count"></span>
-    <button id="cSend" class="primary small" disabled>投稿する</button>
-  </div>
-  <div id="cReply" class="c-reply" hidden></div>
-  <input id="cCw" class="c-cw" type="text" placeholder="警告の文言(CW)" hidden>
-  <textarea id="cText" placeholder="いまどうしてる?" rows="6"></textarea>
-  <div id="cMedia" class="c-media"></div>
-  <div class="c-tools">
-    <label class="tool">画像・動画<input id="cFile" type="file" accept="image/*,video/*" multiple hidden></label>
-    <button id="cCwBtn" class="tool" type="button">CW</button>
-    <label class="tool sens" id="cSensWrap" hidden><input id="cSens" type="checkbox"> センシティブ</label>
-    <select id="cVis" aria-label="公開範囲">
-      <option value="public">公開</option>
-      <option value="unlisted">ひかえめ(未収載)</option>
-      <option value="private">フォロワー限定</option>
-      <option value="direct">メンションした人だけ</option>
-    </select>
-  </div>
-</section>
+
 
 <!-- 画像ビューア -->
 <div id="viewer" class="viewer" hidden></div>
