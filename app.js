@@ -4,7 +4,7 @@
 
 const APP_NAME = 'tootlinePC';
 const SCOPES = 'read write push';
-const VERSION = 'PC 1.1';
+const VERSION = 'PC 1.3';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 const POLL_MS = 30000;      // 画面を開いている間の取りこぼし確認の間隔
 const KEEP = 300;           // 1つのタイムラインに保持する最大件数
@@ -1170,10 +1170,15 @@ $('#cFile').addEventListener('change', (e) => { const files = [...e.target.files
 
 // 貼り付け(Ctrl+V)とドラッグ&ドロップで添付
 function isMediaFile(f) { return f && /^(image|video)\//.test(f.type); }
-$('#cText').addEventListener('paste', (e) => {
-  const files = [...(e.clipboardData ? e.clipboardData.files : [])].filter(isMediaFile);
+// 画面のどこにフォーカスがあっても、Ctrl+V で画像を貼れる(ほかの入力欄は除く)
+document.addEventListener('paste', (e) => {
+  const t = e.target;
+  if (t && t !== document.body && t.id !== 'cText' && /^(INPUT|TEXTAREA)$/.test(t.tagName || '')) return;
+  const cd = e.clipboardData; if (!cd) return;
+  let files = [...(cd.files || [])].filter(isMediaFile);
+  if (!files.length) files = [...(cd.items || [])].filter((it) => it.kind === 'file' && /^(image|video)\//.test(it.type)).map((it) => it.getAsFile()).filter(Boolean);
   if (!files.length) return;
-  e.preventDefault(); addFiles(files);
+  e.preventDefault(); addFiles(files); toast(`${files.length}件の画像を貼り付けました。`);
 });
 (function dropSetup() {
   const box = $('#composer');
