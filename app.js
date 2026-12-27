@@ -4,7 +4,7 @@
 
 const APP_NAME = 'tootlinePC';
 const SCOPES = 'read write push';
-const VERSION = 'PC 1.3';
+const VERSION = 'PC 1.4';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 const POLL_MS = 30000;      // 画面を開いている間の取りこぼし確認の間隔
 const KEEP = 300;           // 1つのタイムラインに保持する最大件数
@@ -565,7 +565,8 @@ async function sendReaction(s, emoji, close) {
     close();
   } catch (e) { toast(`リアクションできませんでした: ${e.message}`); }
 }
-function openReactPicker(s) {
+function openReactPicker(s) { openEmojiPicker((emoji, close) => sendReaction(s, emoji, close), 'リアクション'); }
+function openEmojiPicker(onPick, title) {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const back = el('div', { class: 'rp-back' });
   const box = el('div', { class: 'rp', role: 'dialog', 'aria-label': 'リアクションを選ぶ' });
@@ -575,9 +576,9 @@ function openReactPicker(s) {
   back.addEventListener('click', (e) => { if (e.target === back) close(); });
   const q = el('input', { class: 'rp-q', type: 'search', placeholder: 'カスタム絵文字を検索', autocomplete: 'off' });
   const quick = el('div', { class: 'rp-grid' });
-  for (const u of QUICK_EMOJI) quick.append(el('button', { type: 'button', class: 'rp-e', text: u, onclick: () => sendReaction(s, u, close) }));
+  for (const u of QUICK_EMOJI) quick.append(el('button', { type: 'button', class: 'rp-e', text: u, onclick: () => onPick(u, close) }));
   const list = el('div', { class: 'rp-list' }, el('div', { class: 'rp-note', text: '読み込み中…' }));
-  box.append(el('div', { class: 'rp-hd' }, el('b', { text: 'リアクション' }), el('button', { type: 'button', class: 'rp-x', text: '×', 'aria-label': '閉じる', onclick: close })), quick, q, list);
+  box.append(el('div', { class: 'rp-hd' }, el('b', { text: title }), el('button', { type: 'button', class: 'rp-x', text: '×', 'aria-label': '閉じる', onclick: close })), quick, q, list);
   back.append(box); document.body.append(back);
   const draw = (all) => {
     const w = q.value.trim().toLowerCase().replace(/:/g, '');
@@ -589,7 +590,7 @@ function openReactPicker(s) {
     for (const [c, es] of cats) {
       if (c) list.append(el('div', { class: 'rp-cat', text: c }));
       const g = el('div', { class: 'rp-grid' });
-      for (const e of es) g.append(el('button', { type: 'button', class: 'rp-e', title: ':' + e.shortcode + ':', onclick: () => sendReaction(s, ':' + e.shortcode + ':', close) },
+      for (const e of es) g.append(el('button', { type: 'button', class: 'rp-e', title: ':' + e.shortcode + ':', onclick: () => onPick(':' + e.shortcode + ':', close) },
         el('img', { src: still ? (e.static_url || e.url) : (e.url || e.static_url), alt: ':' + e.shortcode + ':', loading: 'lazy' })));
       list.append(g);
     }
@@ -1165,6 +1166,16 @@ async function shrinkImage(f, max = 2048) {
     return new File([blob], f.name.replace(/\.[^.]+$/, '') + (png ? '.png' : '.jpg'), { type: blob.type });
   } catch { return f; }
 }
+
+// 投稿欄の「絵文字」ボタン: カーソル位置に絵文字を入れる
+$('#cEmoji').addEventListener('click', () => openEmojiPicker((emoji, close) => {
+  const t = $('#cText'), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
+  const ins = emoji.startsWith(':') ? emoji + ' ' : emoji;
+  t.value = t.value.slice(0, a) + ins + t.value.slice(b);
+  t.focus(); t.selectionStart = t.selectionEnd = a + ins.length;
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+  close();
+}, '絵文字を入れる'));
 
 $('#cFile').addEventListener('change', (e) => { const files = [...e.target.files]; e.target.value = ''; addFiles(files); });
 
