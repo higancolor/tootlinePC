@@ -2,9 +2,9 @@
 /* Tootline — 自動更新に強い mycroblog クライアント(ホーム / ローカル / 通知)
    外部ライブラリなし。ログイン情報はこの端末のlocalStorageにだけ保存される。 */
 
-const APP_NAME = 'Tootline';
+const APP_NAME = 'Tootline PC';
 const SCOPES = 'read write push';
-const VERSION = '2.1';
+const VERSION = 'PC 1.1';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 const POLL_MS = 30000;      // 画面を開いている間の取りこぼし確認の間隔
 const KEEP = 300;           // 1つのタイムラインに保持する最大件数
@@ -60,7 +60,7 @@ function ago(iso) {
 // 通信は、自分用の中継(Cloudflare Workers)を通して新サーバーへ取り次ぐ
 const HOST = window.TOOTLINE_HOST || 'my.best-friends.chat';
 const API_BASE = window.TOOTLINE_API || 'https://tootline-proxy.atusi-tikada.workers.dev';
-const SES_KEY = 'tl.session2', APPS_KEY = 'tl.apps2';
+const SES_KEY = 'tp.session2', APPS_KEY = 'tp.apps2';
 let S = null; // {host, token, refresh, exp, scope, me, maxChars, maxMedia, vapid, requireAlt}
 
 /* mycroblog の形を、画面の部品が読みやすい形に整える */
@@ -195,7 +195,7 @@ async function startLogin() {
     apps[host] = app; store.set(APPS_KEY, apps);
   }
   const verifier = rand(48), state = rand(16);
-  store.set('tl.pending', { host, verifier, state });
+  store.set('tp.pending', { host, verifier, state });
   const u = new URL(httpBase(host) + '/oauth/authorize');
   u.search = new URLSearchParams({
     client_id: app.client_id, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPES,
@@ -205,7 +205,7 @@ async function startLogin() {
 }
 
 async function finishLogin(code, state) {
-  const p = store.get('tl.pending');
+  const p = store.get('tp.pending');
   if (!p || p.state !== state) throw new Error('ログインの確認が一致しませんでした。もう一度ログインしてください。');
   const app = (store.get(APPS_KEY) || {})[p.host];
   if (!app) throw new Error('ログインの情報が見つかりません。もう一度ログインしてください。');
@@ -215,7 +215,7 @@ async function finishLogin(code, state) {
   });
   if (!r.ok) throw new Error(`ログインを完了できませんでした(${r.status})。`);
   const tok = await r.json();
-  store.del('tl.pending');
+  store.del('tp.pending');
   store.set(SES_KEY, { host: p.host, token: tok.access_token, refresh: tok.refresh_token || null,
     exp: Date.now() + (tok.expires_in || 3600) * 1000, scope: tok.scope || '' });
 }
@@ -229,7 +229,7 @@ async function logout() {
         body: new URLSearchParams({ token: ses.refresh || ses.token, client_id: app.client_id }) });
     } catch {}
   }
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith('tl.cache.')) store.del(k); } catch {}
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('tp.cache.')) store.del(k); } catch {}
   store.del(SES_KEY);
   location.replace(REDIRECT);
 }
@@ -255,10 +255,11 @@ const OK_CLASS = new Set(['invisible', 'ellipsis', 'mention', 'hashtag', 'u-url'
 
 function withEmoji(text, emojis) {
   if (!emojis || !emojis.length || !text.includes(':')) return [text];
-  const map = new Map(emojis.map((e) => [e.shortcode, e.static_url || e.url]));
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const map = new Map(emojis.map((e) => [e.shortcode, still ? (e.static_url || e.url) : (e.url || e.static_url)]));
   const out = [];
   let last = 0;
-  for (const m of text.matchAll(/:([A-Za-z0-9_]+):/g)) {
+  for (const m of text.matchAll(/:([^\s:]{1,64}):/g)) {
     const url = map.get(m[1]);
     if (!url) continue;
     if (m.index > last) out.push(text.slice(last, m.index));
@@ -368,28 +369,45 @@ html, body { overflow-x: hidden; }
 
 /* ---------- パソコンなど広い画面: Mastodonの「高度なUI」のように、列を横に並べる ---------- */
 const WIDE_Q = '(min-width: 900px)';
-const isWide = () => window.matchMedia(WIDE_Q).matches;
-(function injectWideStyles() {
+const isWide = () => true;
+(function injectPcStyles() {
   const st = document.createElement('style');
-  st.textContent = `@media ${WIDE_Q} {
-  #cols { display: flex; gap: 12px; padding: 12px 14px 0; overflow: hidden; }
-  #cols .col { position: relative !important; inset: auto !important; flex: 1 1 0; min-width: 0; transform: none !important; transition: none !important;
+  st.textContent = `
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #deck { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 12px 14px 0; }
+  #side { flex: none; width: 340px; overflow-y: auto; scrollbar-width: thin; padding-bottom: 14px; }
+  #cols { flex: 1; min-width: 0; position: relative; display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; }
+  #cols .col { position: relative !important; inset: auto !important; flex: 1 1 0; min-width: 300px; transform: none !important; transition: none !important;
     visibility: visible !important; pointer-events: auto !important; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px 10px 0 0;
-    scrollbar-width: thin; touch-action: auto; }
+    scrollbar-width: thin; touch-action: auto !important; will-change: auto; }
   #cols .col::before { content: attr(aria-label); display: block; position: sticky; top: 0; z-index: 6; padding: 13px 16px; font-size: 16px; font-weight: 800;
     background: var(--surface); border-bottom: 3px solid var(--line); }
   #cols .col .pill { top: 56px; }
-  .tabs { position: fixed; right: 22px; bottom: 22px; z-index: 20; width: auto; background: none; border: 0; padding: 0; }
-  .tabs .tab { display: none; }
-  .tabs .compose-btn { flex: none; margin: 0; padding: 14px 26px; font-size: 16px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.35); cursor: pointer; }
-  .composer { left: 50%; right: auto; top: 7vh; width: 580px; max-width: 94vw; height: auto; max-height: 86vh; transform: translateX(-50%); border-radius: 14px; overflow-y: auto;
-    box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); }
-  .composer textarea { min-height: 160px; }
+  .tabs { display: none !important; }
+  #side .composer { position: static; display: flex; flex-direction: column; width: auto; height: auto; max-height: none; padding: 0; transform: none; z-index: auto;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; box-shadow: none; }
+  #side .composer .c-top { order: 9; border-top: 1px solid var(--rule); border-bottom: 0; }
+  #side .composer #cText { flex: none; min-height: 170px; font-size: 15px; }
+  #side .composer .c-tools { padding: 8px 12px; }
   .menu { align-items: center; justify-content: center; }
   .menu-card { width: 440px; max-width: 94vw; border-radius: 14px; }
   .prof { left: auto; width: 500px; max-width: 100vw; box-shadow: -8px 0 28px rgba(0,0,0,.4); border-left: 1px solid var(--rule); }
-  .post { cursor: default; }
-}`;
+  @media (max-width: 760px) { #side { width: 260px; } }
+  `;
+  document.head.append(st);
+})();
+
+/* リアクション */
+(function injectReactStyles() {
+  const st = document.createElement('style');
+  st.textContent = `
+  .reacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+  .react { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid var(--rule); border-radius: 999px; background: none; color: var(--ink); font-size: 14px; line-height: 1.2; cursor: pointer; }
+  .react .emoji { height: 1.25em; }
+  .react .rn { font-size: 12.5px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .react.me { border-color: var(--home); background: color-mix(in srgb, var(--home) 16%, transparent); }
+  .react.me .rn { color: var(--ink); font-weight: 700; }
+  .react:disabled { opacity: .5; }`;
   document.head.append(st);
 })();
 
@@ -494,6 +512,29 @@ function contentBlock(s) {
   return wrap;
 }
 
+// 絵文字リアクション(投稿の下に、絵文字ごとの数を並べる。押すと自分のリアクションを付け外しできる)
+function emojiNode(r) {
+  const img = r.emoji && (r.emoji.url || r.emoji.static_url);
+  if (img) return el('img', { class: 'emoji', src: img, alt: ':' + (r.shortcode || r.name) + ':', title: ':' + (r.shortcode || r.name) + ':', loading: 'lazy' });
+  return document.createTextNode(r.shortcode ? `:${r.shortcode}:` : r.name);
+}
+async function react(s, r, btn) {
+  btn.disabled = true;
+  try {
+    const upd = await api(`/api/v1/statuses/${s.id}/reaction`, r.me ? { method: 'DELETE' } : { method: 'PUT', body: { emoji: r.name } });
+    replaceStatus(upd.boost ? nSt(upd.boost) : upd);
+  } catch (e) { toast(`リアクションできませんでした: ${e.message}`); btn.disabled = false; }
+}
+function reactionsRow(s) {
+  const row = el('div', { class: 'reacts' });
+  for (const r of s.reactions) {
+    const b = el('button', { type: 'button', class: 'react' + (r.me ? ' me' : ''), 'aria-pressed': String(!!r.me) }, emojiNode(r), el('span', { class: 'rn', text: String(r.count) }));
+    b.addEventListener('click', () => react(s, r, b));
+    row.append(b);
+  }
+  return row;
+}
+
 function renderStatus(st, { notice } = {}) {
   const s = st.reblog || st;
   const a = s.account;
@@ -509,6 +550,7 @@ function renderStatus(st, { notice } = {}) {
   body.append(hd, contentBlock(s));
   const mb = mediaBlock(s); if (mb) body.append(mb);
   if (s.poll) body.append(el('div', { class: 'poll', text: '投票つき(このバージョンでは表示のみ・投票はブラウザで)' }));
+  if (s.reactions && s.reactions.length) body.append(reactionsRow(s));
   const acts = el('div', { class: 'acts' },
     actBtn('reply', '返信', s.replies_count, false, () => openCompose(s)),
     actBtn('boost', 'ブースト', s.reblogs_count, s.reblogged, (e) => toggle(s, 'reblog', e.currentTarget)),
@@ -533,7 +575,7 @@ function renderNotification(n) {
     return e;
   }
   let label = NOTICE[n.type] || (n.type || '通知');
-  if (n.type === 'reaction' && n.reaction && n.reaction.name) label += ` ${n.reaction.name}`;
+  if (n.type === 'reaction' && n.reaction) { const f = document.createDocumentFragment(); f.append(label, ' ', emojiNode(n.reaction)); label = f; }
   if (!n.account) return el('article', { class: 'post notice' }, el('span', { class: 'node' }), el('div', { class: 'pb' }, el('div', { class: 'content' }, label)));
   if (n.status) {
     const e = renderStatus(n.status, { notice: el('span', {}, whoNode(n.account), label) });
@@ -712,7 +754,7 @@ async function loadOlder(c) {
 const catchUpAll = () => Promise.all(Object.values(COLS).map(fetchNewer));
 
 // 前回のタイムラインを端末に控えておき、次に開いたとき最初から表示する(読み込み待ちの空白を出さない)
-const cacheKey = () => `tl.cache.${S.host}.${S.me && S.me.id}`;
+const cacheKey = () => `tp.cache.${S.host}.${S.me && S.me.id}`;
 let saveTimer;
 function saveCache() {
   clearTimeout(saveTimer);
@@ -893,13 +935,13 @@ function show(k, dir) {
   }
   current = k;
   document.body.dataset.k = k;
-  $('#title').textContent = COLS[k].title;
+  $('#title').textContent = 'Tootline PC';
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-current', String(t.dataset.k === k));
   for (const [key, c] of Object.entries(COLS)) c.scroller.classList.toggle('on', key === k);
   const c = COLS[k];
   if (c.scroller.scrollTop < 8) { c.unread = 0; c.pending = 0; }
   onScroll(c); refreshBadges();
-  store.set('tl.tab', k);
+  store.set('tp.tab', k);
   layoutCols(0, true);
   for (const [key, col] of Object.entries(COLS)) col.scroller.setAttribute('aria-hidden', String(key !== k));
 }
@@ -966,11 +1008,11 @@ function openCompose(replyTo) {
     box.append(`${replyTo.account.display_name || replyTo.account.username} (@${replyTo.account.acct}) への返信: `, (replyTo.content ? sanitizeText(replyTo.content) : ''));
     const draft = `@${replyTo.account.acct} `;
     cText.value = draft;
-    cVis.value = replyTo.visibility === 'public' ? (store.get('tl.vis') || 'public') : (replyTo.visibility || 'public');
+    cVis.value = replyTo.visibility === 'public' ? (store.get('tp.vis') || 'public') : (replyTo.visibility || 'public');
   } else {
     box.hidden = true;
-    cText.value = store.get('tl.draft') || '';
-    cVis.value = store.get('tl.vis') || 'public';
+    cText.value = store.get('tp.draft') || '';
+    cVis.value = store.get('tp.vis') || 'public';
   }
   $('#composer').hidden = false;
   fitComposer(); updateCompose();
@@ -978,7 +1020,7 @@ function openCompose(replyTo) {
 }
 function sanitizeText(html) { const d = new DOMParser().parseFromString(html, 'text/html'); return d.body.textContent.slice(0, 120); }
 
-function closeCompose() { $('#composer').hidden = true; }
+function closeCompose() { /* パソコン版: 投稿欄は常に表示。返信の表示を消し、次の投稿用の鍵に替える */ $('#cReply').hidden = true; C.key = rand(12); }
 
 function resetComposer() {
   cText.value = ''; cCw.value = ''; cCw.hidden = true; $('#cSens').checked = false; $('#cCwBtn').setAttribute('aria-pressed', 'false');
@@ -1021,6 +1063,7 @@ function updateCompose() {
 }
 
 function fitComposer() {
+  return;
   const v = window.visualViewport, c = $('#composer');
   if (!v) return;
   c.style.height = v.height + 'px';
@@ -1031,9 +1074,9 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('scroll', fitComposer);
 }
 
-cText.addEventListener('input', () => { if (!C.reply && !C.edit) store.set('tl.draft', cText.value); updateCompose(); });
+cText.addEventListener('input', () => { if (!C.reply && !C.edit) store.set('tp.draft', cText.value); updateCompose(); });
 cCw.addEventListener('input', updateCompose);
-cVis.addEventListener('change', () => store.set('tl.vis', cVis.value));
+cVis.addEventListener('change', () => store.set('tp.vis', cVis.value));
 cText.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); cSend.click(); } });
 $('#cCwBtn').addEventListener('click', (e) => {
   cCw.hidden = !cCw.hidden;
@@ -1041,7 +1084,7 @@ $('#cCwBtn').addEventListener('click', (e) => {
   if (!cCw.hidden) cCw.focus(); else cCw.value = '';
   updateCompose();
 });
-$('#cCancel').addEventListener('click', () => { if (C.edit) resetComposer(); closeCompose(); });
+$('#cCancel').addEventListener('click', () => { resetComposer(); cText.value = ''; store.del('tp.draft'); C.key = rand(12); updateCompose(); });
 
 // 大きすぎる写真は、アップロード前に長辺2048pxへ縮小する(失敗したら元のまま送る)
 async function shrinkImage(f, max = 2048) {
@@ -1117,7 +1160,7 @@ cSend.addEventListener('click', async () => {
     if (!cCw.hidden && cCw.value.trim()) body.spoiler_text = cCw.value.trim();
     if (C.media.length) { body.media = mediaList(); body.sensitive = $('#cSens').checked; }
     await api('/api/v1/statuses', { method: 'POST', body });
-    store.del('tl.draft');
+    store.del('tp.draft');
     cText.value = ''; cCw.value = ''; cCw.hidden = true; $('#cSens').checked = false; $('#cCwBtn').setAttribute('aria-pressed', 'false');
     C.media = []; C.reply = null; renderMedia();
     closeCompose();
@@ -1350,7 +1393,7 @@ async function enablePush() {
   if (old) { try { await old.unsubscribe(); } catch {} }
   const key = await getVapidKey();
   const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) });
-  await putSubscription(sub, { ...PUSH_DEFAULT, ...(store.get('tl.pushAlerts') || {}) });
+  await putSubscription(sub, { ...PUSH_DEFAULT, ...(store.get('tp.pushAlerts') || {}) });
 }
 
 async function disablePush() {
@@ -1393,9 +1436,9 @@ function wirePush() {
   });
   for (const k of PUSH_KINDS) {
     $(`#pk-${k}`).addEventListener('change', async () => {
-      const alerts = { ...PUSH_DEFAULT, ...(store.get('tl.pushAlerts') || {}) };
+      const alerts = { ...PUSH_DEFAULT, ...(store.get('tp.pushAlerts') || {}) };
       for (const x of PUSH_KINDS) alerts[x] = $(`#pk-${x}`).checked;
-      store.set('tl.pushAlerts', alerts);
+      store.set('tp.pushAlerts', alerts);
       try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) await putSubscription(sub, alerts); }
       catch (err) { toast(`変更できませんでした: ${err.message}`); }
     });
@@ -1415,7 +1458,7 @@ function showLogin(msg) {
   $('#installHint').hidden = !(ios && !standalone);
   if (msg) { const e = $('#loginError'); e.textContent = msg; e.hidden = false; }
   $('#host').value = HOST; $('#host').readOnly = true;
-  const lead = $('#login .lead'); if (lead) lead.textContent = 'ホーム・ローカル・通知を、自動で更新しつづける mycroblog クライアント。';
+  const lead = $('#login .lead'); if (lead) lead.textContent = 'ホーム・ローカル・通知を、横に並べて自動で更新しつづける mycroblog クライアント(パソコン版)。';
 }
 
 $('#loginForm').addEventListener('submit', async (e) => {
@@ -1448,8 +1491,8 @@ async function boot() {
     S.me = await api('/api/v1/accounts/verify_credentials');
   } catch (e) { if (e.message !== '401') toast('アカウント情報を取得できませんでした'); S.me = { acct: ses.host, avatar: '', display_name: '' }; }
   $('#meImg').src = S.me.avatar_static || S.me.avatar || '';
-  const savedTab = store.get('tl.tab'); if (COLS[savedTab] && !(wantTab && COLS[wantTab])) current = savedTab;
-  document.body.dataset.k = current; $('#title').textContent = COLS[current].title;
+  const savedTab = store.get('tp.tab'); if (COLS[savedTab] && !(wantTab && COLS[wantTab])) current = savedTab;
+  document.body.dataset.k = current; $('#title').textContent = 'Tootline PC';
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-current', String(t.dataset.k === current));
   { const v = $('#cVis'); if (v && !v.querySelector('option[value="local"]')) v.options.add(new Option('このサーバーのみ', 'local'), 1); }
   buildCols();
@@ -1466,6 +1509,8 @@ async function boot() {
     pb.addEventListener('click', () => { $('#menu').hidden = true; openProfile(S.me.id); });
     $('#menuWho').after(pb);
   }
+  cText.value = store.get('tp.draft') || ''; C.key = rand(12); cVis.value = store.get('tp.vis') || 'public'; updateCompose();
+  document.addEventListener('keydown', (e) => { if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); cText.focus(); } });
   wirePush();
   $('#menuClose').addEventListener('click', () => { $('#menu').hidden = true; });
   $('#menu').addEventListener('click', (e) => { if (e.target.id === 'menu') $('#menu').hidden = true; });
