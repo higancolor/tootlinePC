@@ -2,7 +2,7 @@
 /* Tootline — 自動更新に強い mycroblog クライアント(ホーム / ローカル / 通知)
    外部ライブラリなし。ログイン情報はこの端末のlocalStorageにだけ保存される。 */
 
-const APP_NAME = 'Tootline PC';
+const APP_NAME = 'tootlinePC';
 const SCOPES = 'read write push';
 const VERSION = 'PC 1.1';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
@@ -935,7 +935,7 @@ function show(k, dir) {
   }
   current = k;
   document.body.dataset.k = k;
-  $('#title').textContent = 'Tootline PC';
+  $('#title').textContent = 'tootlinePC';
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-current', String(t.dataset.k === k));
   for (const [key, c] of Object.entries(COLS)) c.scroller.classList.toggle('on', key === k);
   const c = COLS[k];
@@ -1103,8 +1103,35 @@ async function shrinkImage(f, max = 2048) {
   } catch { return f; }
 }
 
-$('#cFile').addEventListener('change', async (e) => {
-  const files = [...e.target.files]; e.target.value = '';
+$('#cFile').addEventListener('change', (e) => { const files = [...e.target.files]; e.target.value = ''; addFiles(files); });
+
+// 貼り付け(Ctrl+V)とドラッグ&ドロップで添付
+function isMediaFile(f) { return f && /^(image|video)\//.test(f.type); }
+$('#cText').addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData ? e.clipboardData.files : [])].filter(isMediaFile);
+  if (!files.length) return;
+  e.preventDefault(); addFiles(files);
+});
+(function dropSetup() {
+  const box = $('#composer');
+  const has = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  box.addEventListener('dragover', (e) => { if (!has(e)) return; e.preventDefault(); box.classList.add('drop'); });
+  box.addEventListener('dragleave', (e) => { if (e.target === box || !box.contains(e.relatedTarget)) box.classList.remove('drop'); });
+  box.addEventListener('drop', (e) => {
+    if (!has(e)) return; e.preventDefault(); box.classList.remove('drop');
+    const files = [...e.dataTransfer.files].filter(isMediaFile);
+    if (files.length) addFiles(files); else toast('画像・動画のファイルをドロップしてください。');
+  });
+  // 欄の外に落としてもブラウザが画像を開いてしまわないようにする
+  window.addEventListener('dragover', (e) => { if (has(e)) e.preventDefault(); });
+  window.addEventListener('drop', (e) => { if (has(e)) e.preventDefault(); });
+  const st = document.createElement('style');
+  st.textContent = '.composer.drop { outline: 3px dashed var(--home); outline-offset: -6px; }';
+  document.head.append(st);
+})();
+
+async function addFiles(files) {
+  {
   for (const f of files) {
     if (C.media.length >= S.maxMedia) { toast(`添付は${S.maxMedia}つまでです。`); break; }
     const m = { id: null, file: f, alt: '' };
@@ -1124,7 +1151,8 @@ $('#cFile').addEventListener('change', async (e) => {
     }
     renderMedia(); updateCompose();
   }
-});
+  }
+}
 
 function renderMedia() {
   const box = $('#cMedia'); box.textContent = '';
@@ -1492,7 +1520,7 @@ async function boot() {
   } catch (e) { if (e.message !== '401') toast('アカウント情報を取得できませんでした'); S.me = { acct: ses.host, avatar: '', display_name: '' }; }
   $('#meImg').src = S.me.avatar_static || S.me.avatar || '';
   const savedTab = store.get('tp.tab'); if (COLS[savedTab] && !(wantTab && COLS[wantTab])) current = savedTab;
-  document.body.dataset.k = current; $('#title').textContent = 'Tootline PC';
+  document.body.dataset.k = current; $('#title').textContent = 'tootlinePC';
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-current', String(t.dataset.k === current));
   { const v = $('#cVis'); if (v && !v.querySelector('option[value="local"]')) v.options.add(new Option('このサーバーのみ', 'local'), 1); }
   buildCols();
