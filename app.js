@@ -4,7 +4,7 @@
 
 const APP_NAME = 'tootlinePC';
 const SCOPES = 'read write push';
-const VERSION = 'PC 1.4';
+const VERSION = 'PC 1.5';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 const POLL_MS = 30000;      // 画面を開いている間の取りこぼし確認の間隔
 const KEEP = 300;           // 1つのタイムラインに保持する最大件数
@@ -136,7 +136,7 @@ function ensureToken(force) {
 }
 async function authFetch(url, init = {}) {
   await ensureToken();
-  const go = () => fetch(url, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${S.token}` } });
+  const go = () => fetch(url, { ...init, cache: 'no-store', headers: { ...(init.headers || {}), Authorization: `Bearer ${S.token}` } });
   let res = await go();
   if (res.status === 401) { await ensureToken(true); res = await go(); if (res.status === 401) return expired(); }
   return res;
@@ -774,7 +774,7 @@ function trim(c) {
 }
 
 async function fetchNewer(c) {
-  if (c.busy) return;
+  if (c.busy) { c.again = true; return; } // 取得中に呼ばれたら、終わったあとにもう一度取る
   c.busy = true;
   try {
     const first = await apiPage(c.path, { ...c.params, limit: 40 });
@@ -801,7 +801,7 @@ async function fetchNewer(c) {
     }
   } catch (e) {
     if (!c.loaded) { c.state.textContent = `読み込めませんでした: ${e.message}`; c.state.hidden = false; }
-  } finally { c.busy = false; }
+  } finally { c.busy = false; if (c.again) { c.again = false; fetchNewer(c); } }
 }
 
 async function loadOlder(c) {
@@ -1272,7 +1272,9 @@ cSend.addEventListener('click', async () => {
     C.media = []; C.reply = null; renderMedia();
     closeCompose();
     toast('投稿しました');
-    fetchNewer(COLS.home);
+    // 投稿のあと、ホームとローカルの両方を取り直す(反映の遅れに備えて、少し後にもう一度)
+    const refreshAll = () => { fetchNewer(COLS.home); fetchNewer(COLS.local); };
+    refreshAll(); setTimeout(refreshAll, 2500); setTimeout(refreshAll, 8000);
   } catch (e) {
     toast(`${C.edit ? '保存' : '投稿'}できませんでした: ${e.message}`);
   } finally { C.sending = false; updateCompose(); }
