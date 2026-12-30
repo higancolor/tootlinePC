@@ -4,7 +4,7 @@
 
 const APP_NAME = 'tootlinePC';
 const SCOPES = 'read write push';
-const VERSION = 'PC 1.6';
+const VERSION = 'PC 1.7';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 const POLL_MS = 30000;      // 画面を開いている間の取りこぼし確認の間隔
 const KEEP = 300;           // 1つのタイムラインに保持する最大件数
@@ -1124,6 +1124,7 @@ function updateCompose() {
   const hasContent = cText.value.trim() || C.media.length;
   cSend.disabled = !hasContent || left < 0 || uploading || C.sending;
   $('#cSensWrap').hidden = C.media.length === 0;
+  $('#cCancel').textContent = C.edit ? '編集をやめる' : 'クリア';
 }
 
 function fitComposer() {
@@ -1148,7 +1149,7 @@ $('#cCwBtn').addEventListener('click', (e) => {
   if (!cCw.hidden) cCw.focus(); else cCw.value = '';
   updateCompose();
 });
-$('#cCancel').addEventListener('click', () => { resetComposer(); cText.value = ''; store.del('tp.draft'); C.key = rand(12); updateCompose(); });
+$('#cCancel').addEventListener('click', () => { resetComposer(); $('#cReply').hidden = true; cText.value = ''; store.del('tp.draft'); C.key = rand(12); updateCompose(); });
 
 // 大きすぎる写真は、アップロード前に長辺2048pxへ縮小する(失敗したら元のまま送る)
 async function shrinkImage(f, max = 2048) {
