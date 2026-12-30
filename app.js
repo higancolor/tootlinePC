@@ -4,7 +4,7 @@
 
 const APP_NAME = 'tootlinePC';
 const SCOPES = 'read write push';
-const VERSION = 'PC 1.5';
+const VERSION = 'PC 1.6';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 const POLL_MS = 30000;      // 画面を開いている間の取りこぼし確認の間隔
 const KEEP = 300;           // 1つのタイムラインに保持する最大件数
@@ -1168,7 +1168,7 @@ async function shrinkImage(f, max = 2048) {
 }
 
 // 投稿欄の「絵文字」ボタン: カーソル位置に絵文字を入れる
-$('#cEmoji').addEventListener('click', () => openEmojiPicker((emoji, close) => {
+($('#cEmoji') || document.createElement('i')).addEventListener('click', () => openEmojiPicker((emoji, close) => {
   const t = $('#cText'), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
   const ins = emoji.startsWith(':') ? emoji + ' ' : emoji;
   t.value = t.value.slice(0, a) + ins + t.value.slice(b);

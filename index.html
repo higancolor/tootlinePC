@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tootline PC</title>
+<title>tootlinePC</title>
 <meta name="theme-color" content="#F4F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E1318" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tootline PC">
+<meta name="apple-mobile-web-app-title" content="tootlinePC">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,7 +19,7 @@
 
 <!-- ログイン画面 -->
 <main id="login" class="login" hidden>
-  <h1 class="brand">Tootline PC</h1>
+  <h1 class="brand">tootlinePC</h1>
   <p class="lead">ホーム・ローカル・通知を、自動で更新しつづける mycroblog クライアント(パソコン版)。</p>
   <form id="loginForm" autocomplete="off">
     <label for="host">インスタンスのドメイン</label>
@@ -36,7 +36,7 @@
 <!-- アプリ本体 -->
 <div id="app" hidden>
   <header class="bar">
-    <h1 id="title">Tootline PC</h1>
+    <h1 id="title">tootlinePC</h1>
     <span id="link" class="link" data-s="connecting"><i></i><span id="linkText">接続中</span></span>
     <button id="meBtn" class="me" aria-label="アカウント"><img id="meImg" alt=""></button>
   </header>
@@ -53,6 +53,7 @@
   <textarea id="cText" placeholder="いまどうしてる?" rows="6"></textarea>
   <div id="cMedia" class="c-media"></div>
   <div class="c-tools">
+    <button type="button" id="cEmoji" class="tool">絵文字</button>
     <label class="tool">画像・動画<input id="cFile" type="file" accept="image/*,video/*" multiple hidden></label>
     <button id="cCwBtn" class="tool" type="button">CW</button>
     <label class="tool sens" id="cSensWrap" hidden><input id="cSens" type="checkbox"> センシティブ</label>
